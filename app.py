@@ -140,7 +140,7 @@ c5.metric("Askelpituus", f"{round(step_length_filtered, 2)} m")
 
 
 # tehospektrin kuvaaja
-st.subheader("Tehospektri (PSD)")
+st.subheader("Tehospektri")
 mask = (psd_freq > 0) & (psd_freq <= 10) ##rajataan tuota kuvaajata kun lagitti sen verran pahasti.
 psd_plot = pd.DataFrame({"Taajuus (Hz)": psd_freq[mask], "Teho": psd_val[mask]}).set_index("Taajuus (Hz)")
 st.line_chart(psd_plot)
