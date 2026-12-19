@@ -6,7 +6,7 @@ import folium
 from streamlit_folium import st_folium
 
 st.set_page_config(page_title="Matikan soveltava tehtävä", layout="wide")
-st.title("Matikka soveltava tehtävä")
+st.title("Matikan soveltava tehtävä")
 
 
 URL = "https://raw.githubusercontent.com/Lehitt/soveltavaMat/main/"
@@ -135,7 +135,7 @@ c5.metric("Askelpituus", f"{round(step_length_filtered, 2)} m")
 
 # tehospektrin kuvaaja
 st.subheader("Tehospektri (PSD)")
-mask = psd_freq <= 10 ##rajataan tuota kuvaajata 
+mask = (psd_freq > 0) & (psd_freq <= 10) ##rajataan tuota kuvaajata 
 psd_plot = pd.DataFrame({"Taajuus (Hz)": psd_freq[mask], "Teho": psd_val[mask]}).set_index("Taajuus (Hz)")
 st.line_chart(psd_plot)
 
