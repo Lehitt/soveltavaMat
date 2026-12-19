@@ -5,6 +5,12 @@ import streamlit as st
 import folium
 from streamlit_folium import st_folium
 
+## yritin saada näitä laskuja ja kaavioitten näyttämisen kahteen eri tiedostoon mutta en saanut sitä toimimaan niin siksi laskut ovat näkyvissä kahdesti. 
+## matkalla oli myös puhelin mukana joka mittasi noin 5 000 askelta ja suunilleen 4km. Mittaus kuitenkin katkesi välillä joten jouduin aloittamaan uuden mittausken kesken matkan, jota sitten käytin.
+## mittauksesta puuttuu suunilleen 1.2km pätkä joten suoranaisesti ei voi verrata mittaus iphonen oman terveys appin mittaukseen, 
+## mutta mittaukset todennäköisesti olisivat olleet aika samanlaisia ainakin matkan puolesta.  
+## #valitaan a_y sillä siinä liike ja tauot näkyvät parhaiten.
+
 st.set_page_config(page_title="Matikan soveltava tehtävä", layout="wide")
 st.title("Matikan soveltava tehtävä")
 
@@ -41,8 +47,8 @@ df["filter_a_z"] = butter_lowpass_filter(df["Z (m/s^2)"], cutoff, fs, nyq, order
 # Kuvaaja 1: Suodatettu kiihtyvyysdata (a_y)
 
 st.subheader("Suodatettu kiihtyvyysdata (a_y)")
-step_plot = max(1, len(df) // 3000)  #vähennetään kuvaajan pisteitä jotta se sivu toimis paremmi
-acc_plot = df.iloc[::step_plot][["Time (s)", "Y (m/s^2)", "filter_a_y"]].set_index("Time (s)")
+step_plot = max(1, len(df) // 3000)  #vähennetään kuvaajan pisteitä jotta se sivu toimis paremmin
+acc_plot = df.iloc[::step_plot][["Time (s)", "filter_a_y"]].set_index("Time (s)")
 st.line_chart(acc_plot)
 
 
@@ -135,7 +141,7 @@ c5.metric("Askelpituus", f"{round(step_length_filtered, 2)} m")
 
 # tehospektrin kuvaaja
 st.subheader("Tehospektri (PSD)")
-mask = (psd_freq > 0) & (psd_freq <= 10) ##rajataan tuota kuvaajata 
+mask = (psd_freq > 0) & (psd_freq <= 10) ##rajataan tuota kuvaajata kun lagitti sen verran pahasti.
 psd_plot = pd.DataFrame({"Taajuus (Hz)": psd_freq[mask], "Teho": psd_val[mask]}).set_index("Taajuus (Hz)")
 st.line_chart(psd_plot)
 
