@@ -7,9 +7,10 @@ from streamlit_folium import st_folium
 
 ## yritin saada näitä laskuja ja kaavioitten näyttämisen kahteen eri tiedostoon mutta en saanut sitä toimimaan niin siksi laskut ovat näkyvissä kahdesti. 
 ## matkalla oli myös puhelin mukana joka mittasi noin 5 000 askelta ja suunilleen 4km. Mittaus kuitenkin katkesi välillä joten jouduin aloittamaan uuden mittausken kesken matkan, jota sitten käytin.
-## mittauksesta puuttuu suunilleen 1.2km pätkä joten suoranaisesti ei voi verrata mittaus iphonen oman terveys appin mittaukseen, 
+## mittauksesta puuttuu suunilleen 1.2km pätkä joten suoranaisesti ei voi verrata mittausta iphonen oman terveys appin mittaukseen, 
 ## mutta mittaukset todennäköisesti olisivat olleet aika samanlaisia ainakin matkan puolesta.  
-## #valitaan a_y sillä siinä liike ja tauot näkyvät parhaiten.
+## valitaan a_y sillä siinä liike ja tauot näkyvät parhaiten.
+## streamlit run https://raw.githubusercontent.com/Lehitt/soveltavaMat/main/app.py
 
 st.set_page_config(page_title="Matikan soveltava tehtävä", layout="wide")
 st.title("Matikan soveltava tehtävä")
