@@ -41,8 +41,8 @@ df["filter_a_z"] = butter_lowpass_filter(df["Z (m/s^2)"], cutoff, fs, nyq, order
 # Kuvaaja 1: Suodatettu kiihtyvyysdata (a_y)
 
 st.subheader("Suodatettu kiihtyvyysdata (a_y)")
-acc_plot = df[["Time (s)", "Y (m/s^2)", "filter_a_y"]]
-acc_plot = acc_plot.set_index("Time (s)")
+step_plot = max(1, len(df) // 3000)  #vähennetään kuvaajan pisteitä jotta se sivu toimis paremmi
+acc_plot = df.iloc[::step_plot][["Time (s)", "Y (m/s^2)", "filter_a_y"]].set_index("Time (s)")
 st.line_chart(acc_plot)
 
 
@@ -129,17 +129,14 @@ c1.metric("Askeleet (suodatettu)", f"{steps_filtered}")
 c2.metric("Askeleet (FFT)", f"{round(steps_fft)}")
 c3.metric("Keskinopeus", f"{round(average_speed, 2)} m/s")
 c4.metric("Kuljettu matka", f"{round(distance_m / 1000, 1)} km")
-c5.metric("Askelpituus (suod.)", f"{round(step_length_filtered, 2)} m")
-st.caption(f"Matka tarkemmin: {round(distance_m, 0)} m | Askelpituus (FFT): {round(step_length_fft, 2)} m | Vertailu: iPhone ~5000 askelta, ~4 km")
+c5.metric("Askelpituus", f"{round(step_length_filtered, 2)} m")
+
 
 
 # tehospektrin kuvaaja
 st.subheader("Tehospektri (PSD)")
-psd_plot = pd.DataFrame({
-    "Taajuus (Hz)": psd_freq,
-    "Teho": psd_val
-})
-psd_plot = psd_plot.set_index("Taajuus (Hz)")
+mask = psd_freq <= 10 ##rajataan tuota kuvaajata 
+psd_plot = pd.DataFrame({"Taajuus (Hz)": psd_freq[mask], "Teho": psd_val[mask]}).set_index("Taajuus (Hz)")
 st.line_chart(psd_plot)
 
 
