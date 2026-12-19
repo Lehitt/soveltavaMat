@@ -1,7 +1,5 @@
-from urllib.parse import quote
 import numpy as np
 import pandas as pd
-import matplotlib.pyplot as plt
 from scipy.signal import butter, filtfilt, find_peaks
 import streamlit as st
 import folium
@@ -12,14 +10,15 @@ st.title("Matikka soveltava tehtävä")
 
 
 URL = "https://raw.githubusercontent.com/Lehitt/soveltavaMat/main/"
-ACC_URL = URL + quote("Linear Accelerometer.csv")
-GPS_URL = URL + quote("Location.csv")
+ACC_URL = URL + "Linear%20Accelerometer.csv"
+GPS_URL = URL + "Location.csv"
 
 df = pd.read_csv(ACC_URL)
 gps = pd.read_csv(GPS_URL)
 
 
 
+#filtteri
 def butter_lowpass_filter(data, cutoff, fs, nyq, order):
     normal_cutoff = cutoff / nyq
     b, a = butter(order, normal_cutoff, btype="low", analog=False)
@@ -37,40 +36,51 @@ df["filter_a_x"] = butter_lowpass_filter(df["X (m/s^2)"], cutoff, fs, nyq, order
 df["filter_a_y"] = butter_lowpass_filter(df["Y (m/s^2)"], cutoff, fs, nyq, order)
 df["filter_a_z"] = butter_lowpass_filter(df["Z (m/s^2)"], cutoff, fs, nyq, order)
 
+
+
 # Kuvaaja 1: Suodatettu kiihtyvyysdata (a_y)
+
 st.subheader("Suodatettu kiihtyvyysdata (a_y)")
-fig_acc, ax_acc = plt.subplots(figsize=(12, 4))
-ax_acc.plot(df["Time (s)"], df["Y (m/s^2)"], alpha=0.45, label="Observed a_y")
-ax_acc.plot(df["Time (s)"], df["filter_a_y"], label="Filtered a_y")
-ax_acc.set_xlabel("Time (s)")
-ax_acc.set_ylabel("m/s^2")
-ax_acc.grid()
-ax_acc.legend()
-st.pyplot(fig_acc)
+acc_plot = df[["Time (s)", "Y (m/s^2)", "filter_a_y"]]
+acc_plot = acc_plot.set_index("Time (s)")
+st.line_chart(acc_plot)
+
+
+
 
 def add_distance_velocity(df_gps, lat_col="Latitude (°)", lon_col="Longitude (°)", time_col="Time (s)"):
     df_gps = df_gps.copy()
     df_gps = df_gps.sort_values(time_col)
+    # Earth radius in meters
     R = 6371000
+    # Convert degrees to radians
     lat = np.radians(df_gps[lat_col])
     lon = np.radians(df_gps[lon_col])
+    # Shift coordinates
     lat_prev = lat.shift(1)
     lon_prev = lon.shift(1)
+    # Haversine formula
     dlat = lat - lat_prev
     dlon = lon - lon_prev
     a = np.sin(dlat / 2) ** 2 + np.cos(lat_prev) * np.cos(lat) * np.sin(dlon / 2) ** 2
     c = 2 * np.arctan2(np.sqrt(a), np.sqrt(1 - a))
-    distance = R * c
+    distance = R * c # meters
     df_gps["distance_m"] = distance
-    df_gps["total_distance"] = np.cumsum(distance.fillna(0))
-    time_diff = df_gps[time_col].diff()
+    df_gps["total_distance"] = np.cumsum(distance)
+    # Time difference in seconds
+    time_diff = df_gps[time_col].diff()#.dt.total_seconds()
+    # Velocity in m/s
     df_gps["velocity_mps"] = df_gps["distance_m"] / time_diff
+    #Ignore outliers
     threshold = 5 * df_gps["velocity_mps"].std()
     df_gps.loc[df_gps["velocity_mps"] > threshold, "velocity_mps"] = np.nan
     return df_gps
 
+## matkan pituus gps
 gps = add_distance_velocity(gps)
 distance_m = gps["distance_m"].sum()
+
+
 
 # Askelmäärä suodatetusta datasta
 signal = df["filter_a_y"] - df["filter_a_y"].mean()
@@ -81,33 +91,39 @@ peaks, properties = find_peaks(
 )
 steps_filtered = len(peaks)
 
+
 # Fourier-analyysin alkuperäisestä suodattamattomasta kiihtyvyysdatasta
 def step_count(df_acc, acc_col="Y (m/s^2)", time_col="Time (s)"):
     signal_fft = df_acc[acc_col].to_numpy()
     t = df_acc[time_col].to_numpy()
     N = len(signal_fft)
     dt = np.max(t) / N
-    fourier = np.fft.fft(signal_fft, N)
-    psd = np.real(fourier * np.conj(fourier)) / N
-    freq = np.fft.fftfreq(N, dt)
-    L = np.arange(1, int(N / 2))
+
+    #Fourier-analysis
+    fourier = np.fft.fft(signal_fft, N) #Fourier
+    psd = np.real(fourier * np.conj(fourier))/N #PSD
+    freq = np.fft.fftfreq(N,dt)#Freq
+    L = np.arange(1, int(N/2))#Remove negative
     f_max = freq[L][np.argmax(psd[L])]
-    steps = f_max * np.max(t)
+    steps = f_max * np.max(t)# Askelmäärä. 
     return steps, f_max, freq[L], psd[L]
 
 steps_fft, f_max, psd_freq, psd_val = step_count(df)
 
+
+
 # Keskinopeus GPS-datasta
-time_diff = gps["Time (s)"].diff()
+time = gps["Time (s)"].diff()
 valid = gps["velocity_mps"].notna()
-average_speed = gps.loc[valid, "distance_m"].sum() / time_diff[valid].sum()
+average_speed = gps.loc[valid, "distance_m"].sum() / time[valid].sum()
+
 
 # Askelpituus
-step_length_filtered = distance_m / steps_filtered if steps_filtered else 0.0
-step_length_fft = distance_m / steps_fft if steps_fft else 0.0
+step_length_filtered = distance_m / steps_filtered
+step_length_fft = distance_m / steps_fft
 
-# Tunnusluvut
-st.subheader("Tunnusluvut")
+
+# mitatut tulokset
 c1, c2, c3, c4, c5 = st.columns(5)
 c1.metric("Askeleet (suodatettu)", f"{steps_filtered}")
 c2.metric("Askeleet (FFT)", f"{round(steps_fft)}")
@@ -116,24 +132,20 @@ c4.metric("Kuljettu matka", f"{round(distance_m / 1000, 1)} km")
 c5.metric("Askelpituus (suod.)", f"{round(step_length_filtered, 2)} m")
 st.caption(f"Matka tarkemmin: {round(distance_m, 0)} m | Askelpituus (FFT): {round(step_length_fft, 2)} m | Vertailu: iPhone ~5000 askelta, ~4 km")
 
-# Kuvaaja 2: Tehospektritiheys (PSD)
-st.subheader("Tehospektritiheys (PSD)")
-fig_psd, ax_psd = plt.subplots(figsize=(12, 4))
-ax_psd.plot(psd_freq, psd_val)
-ax_psd.axvline(f_max, linestyle="--", label=f"f_max = {f_max:.2f} Hz")
-ax_psd.set_xlim(0, 10)
-ax_psd.set_xlabel("Frequency (Hz)")
-ax_psd.set_ylabel("PSD")
-ax_psd.grid()
-ax_psd.legend()
-st.pyplot(fig_psd)
 
-# Kuvaaja 3: Reitti kartalla
+# tehospektrin kuvaaja
+st.subheader("Tehospektri (PSD)")
+psd_plot = pd.DataFrame({
+    "Taajuus (Hz)": psd_freq,
+    "Teho": psd_val
+})
+psd_plot = psd_plot.set_index("Taajuus (Hz)")
+st.line_chart(psd_plot)
+
+
+# kävelty matka
 st.subheader("Reitti kartalla")
-coords = gps[["Latitude (°)", "Longitude (°)"]].dropna()
-if not coords.empty:
-    m = folium.Map(location=[coords["Latitude (°)"].mean(), coords["Longitude (°)"].mean()], zoom_start=14)
-    folium.PolyLine(coords.values.tolist(), color="blue", weight=3.5, opacity=1).add_to(m)
-    st_folium(m, width=900, height=600)
-else:
-    st.warning("GPS-koordinaatteja ei löytynyt.")
+coords = gps[["Latitude (°)", "Longitude (°)"]]
+m = folium.Map(location=[coords["Latitude (°)"].mean(), coords["Longitude (°)"].mean()], zoom_start=14)
+folium.PolyLine(coords.values.tolist(), color="blue", weight=3.5, opacity=1).add_to(m)
+st_folium(m, width=900, height=600)
